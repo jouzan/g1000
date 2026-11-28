@@ -167,9 +167,26 @@
   .mapp{
     margin-left:18px;width:250px;flex:none;
     background:linear-gradient(180deg,#46494e 0%,var(--bezel) 10%,#303338 100%);
-    border-radius:10px;padding:12px;display:flex;
+    border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.5);
   }
+  .fpl{background:#000;border:1px solid #17191c;border-radius:4px;padding:9px 10px 8px}
+  .fplrow{display:flex;gap:7px;align-items:center}
+  .fpl input{
+    width:64px;background:#0d1116;border:1px solid #2a2f35;border-radius:3px;
+    color:var(--cyan);font-family:'B612 Mono',monospace;font-weight:700;font-size:13px;
+    padding:4px 6px;text-transform:uppercase;letter-spacing:.05em;
+  }
+  .fpl input::placeholder{color:#3a434d}
+  .fpl .arr{color:var(--magenta);font-family:'B612 Mono',monospace;font-weight:700}
+  .fpl .ent{
+    margin-left:auto;font-family:'B612 Mono',monospace;font-weight:700;font-size:11px;
+    background:#17191d;color:#cfd6db;border:1px solid #2a2f35;border-radius:3px;
+    padding:5px 12px;cursor:pointer;letter-spacing:.06em;
+  }
+  .fpl .ent:active{background:#23272c}
+  .fpl .ent.hint{animation:skpulse 1.6s ease-in-out infinite}
+  .fplleg{font-family:'B612 Mono',monospace;font-size:10px;color:var(--magenta);letter-spacing:.05em;margin-top:7px;min-height:1.2em}
   .mapscreen{position:relative;flex:1;background:#000;border:1px solid #17191c;border-radius:4px;overflow:hidden;min-height:200px}
   .mapscreen canvas{position:absolute;inset:0;width:100%;height:100%}
   .maplabel{position:absolute;top:7px;left:9px;font-family:'B612 Mono',monospace;font-size:9px;letter-spacing:.12em;color:#6a737d;z-index:1}
@@ -200,11 +217,12 @@
 </nav>
 
 <div class="steps" id="steps">
-  <div class="stepchip" data-s="src"><span class="n">1</span><span class="t">CDI softkey → GPS</span></div>
-  <div class="stepchip" data-s="ap"><span class="n">2</span><span class="t">Press AP</span></div>
-  <div class="stepchip" data-s="nav"><span class="n">3</span><span class="t">Press NAV</span></div>
-  <div class="stepchip" data-s="cap"><span class="n">4</span><span class="t">GPS white → green</span></div>
-  <div class="stepchip" data-s="track"><span class="n">5</span><span class="t">Tracking 030°</span></div>
+  <div class="stepchip" data-s="fpl"><span class="n">1</span><span class="t">FPL: FROM → TO</span></div>
+  <div class="stepchip" data-s="src"><span class="n">2</span><span class="t">CDI softkey → GPS</span></div>
+  <div class="stepchip" data-s="ap"><span class="n">3</span><span class="t">Press AP</span></div>
+  <div class="stepchip" data-s="nav"><span class="n">4</span><span class="t">Press NAV</span></div>
+  <div class="stepchip" data-s="cap"><span class="n">5</span><span class="t">GPS white → green</span></div>
+  <div class="stepchip" data-s="track"><span class="n">6</span><span class="t">Tracking —</span></div>
 </div>
 
 <div class="nextline" id="nextline" aria-live="polite"></div>
@@ -261,7 +279,7 @@
     </div>
     <div class="bezelrow">
       <div class="legend">
-        <i class="m">MAGENTA</i> = GPS COURSE 030°<br>
+        <i class="m">MAGENTA</i> = GPS COURSE (FPL LEG)<br>
         <i class="w">WHITE</i> = ARMED · <i class="g">GREEN</i> = ACTIVE
       </div>
       <div class="msg" id="msg" aria-live="polite"></div>
@@ -269,6 +287,15 @@
   </div>
 
   <div class="mapp" aria-label="Moving map">
+    <div class="fpl" role="group" aria-label="Flight plan">
+      <div class="fplrow">
+        <input id="fplFrom" maxlength="5" placeholder="KIWA" autocomplete="off" spellcheck="false" aria-label="From airport">
+        <span class="arr">→</span>
+        <input id="fplTo" maxlength="5" placeholder="KSEZ" autocomplete="off" spellcheck="false" aria-label="To airport">
+        <button id="fplEnt" class="ent">ENT</button>
+      </div>
+      <div class="fplleg" id="fplLeg">FPL · NO FLIGHT PLAN</div>
+    </div>
     <div class="mapscreen">
       <canvas id="mapcv"></canvas>
       <div class="maplabel">MAP · NORTH UP</div>
@@ -295,15 +322,19 @@
   var el={ap:$('kAP'),nav:$('kNAV'),cdi:$('skCDI'),
           stLat:$('stLat'),stArm:$('stArm'),stAP:$('stAP'),stVert:$('stVert'),
           srcWin:$('srcWin'),rose:$('rose'),crs:$('crs'),cdibar:$('cdibar'),
-          cur:$('curTxt'),msg:$('msg'),next:$('nextline'),reset:$('reset')};
+          cur:$('curTxt'),msg:$('msg'),next:$('nextline'),reset:$('reset'),
+          fplFrom:$('fplFrom'),fplTo:$('fplTo'),fplEnt:$('fplEnt'),fplLeg:$('fplLeg')};
   var chips={};
   document.querySelectorAll('.stepchip').forEach(function(c){chips[c.dataset.s]=c});
 
-  var COURSE=30;
+  var COURSE=0;
   var S;
   function init(){
-    S={cur:360,dev:2.0,src:'VOR1',ap:false,navMode:false,captured:false,done:{}};
+    S={cur:360,dev:0,src:'VOR1',ap:false,navMode:false,captured:false,arrived:false,fpl:null,done:{}};
+    COURSE=0;
     pos={x:0,y:0};trail=[];tAcc=0;
+    el.fplLeg.textContent='FPL · NO FLIGHT PLAN';
+    chips.track.querySelector('.t').textContent='Tracking —';
     el.ap.setAttribute('aria-pressed','false');
     el.nav.setAttribute('aria-pressed','false');
     for(var k in chips) chips[k].classList.remove('done');
@@ -330,24 +361,27 @@
     el.stArm.textContent=(S.navMode&&!S.captured)?'GPS':' ';
     el.stArm.className=(S.navMode&&!S.captured)?'m-arm':'';
     el.rose.setAttribute('transform','rotate('+(-S.cur)+')');
+    el.crs.style.display=S.fpl?'':'none';
     el.crs.setAttribute('transform','rotate('+COURSE+')');
     el.cdibar.setAttribute('x',(S.dev*13-2).toFixed(1));
     el.cur.textContent=pad(S.cur)+'°';
     // hints + next action
     var nowId=null, txt='', watch=false;
-    if(!S.done.src){nowId='src';txt='NEXT ▸ PRESS THE CDI SOFTKEY UNTIL IT SHOWS GPS (MAGENTA)'}
+    if(!S.done.fpl){nowId='fpl';txt='NEXT ▸ TYPE FROM + TO ON THE MAP PANEL, PRESS ENT'}
+    else if(!S.done.src){nowId='src';txt='NEXT ▸ PRESS THE CDI SOFTKEY UNTIL IT SHOWS GPS (MAGENTA)'}
     else if(!S.ap){nowId='ap';txt='NEXT ▸ PRESS THE AP KEY'}
     else if(!S.navMode){nowId='nav';txt='NEXT ▸ PRESS THE NAV KEY — GPS ARMS IN WHITE'}
-    else if(!S.captured){nowId='cap';watch=true;txt='NOTHING TO PRESS ▸ GPS WHITE = ARMED — NEEDLE CENTERS, THEN IT CAPTURES'}
-    else if(!S.done.track){nowId='track';watch=true;txt='NOTHING TO PRESS ▸ GPS GREEN = ACTIVE — TURNING ONTO 030°'}
-    else {txt='COMPLETE ▸ AUTOPILOT TRACKS THE FLIGHT PLAN'}
+    else if(!S.captured){nowId='cap';watch=true;txt='NOTHING TO PRESS ▸ GPS WHITE = ARMED — INTERCEPTING THE LEG'}
+    else if(!S.done.track){nowId='track';watch=true;txt='NOTHING TO PRESS ▸ GPS GREEN = ACTIVE — TURNING ONTO '+pad(COURSE)+'°'}
+    else {txt='COMPLETE ▸ TRACKING '+S.fpl.from+' → '+S.fpl.to}
     el.next.textContent=txt;
     el.next.className='nextline'+(watch?' watch':'');
     for(var c in chips){chips[c].classList.toggle('now',c===nowId&&!chips[c].classList.contains('done'))}
-    el.cdi.classList.toggle('hint',!S.done.src);
+    el.fplEnt.classList.toggle('hint',!S.done.fpl);
+    el.cdi.classList.toggle('hint',S.done.fpl&&!S.done.src);
     el.ap.classList.toggle('hint',S.done.src&&!S.ap);
     el.ap.classList.toggle('lit',S.ap);
-    el.nav.classList.toggle('hint',S.ap&&!S.navMode&&S.done.src);
+    el.nav.classList.toggle('hint',S.ap&&!S.navMode&&S.done.src&&S.done.fpl);
     el.nav.classList.toggle('lit',S.navMode&&S.ap);
   }
 
@@ -365,6 +399,7 @@
     render();
   });
   el.nav.addEventListener('click',function(){
+    if(!S.fpl){say('ENTER A FLIGHT PLAN FIRST','');return}
     if(!S.ap){say('PRESS AP FIRST','');return}
     if(S.src!=='GPS'){say('SET CDI TO GPS FIRST (CDI SOFTKEY)','');return}
     S.navMode=!S.navMode;
@@ -377,6 +412,59 @@
     b.addEventListener('click',function(){say('NOT IN THIS LESSON','')});
   });
   el.reset.addEventListener('click',init);
+
+  // flight plan: airport database (real coords) + deterministic fake waypoints
+  var DB={
+    KSEZ:{lat:34.8486,lon:-111.7885},KIWA:{lat:33.3078,lon:-111.6556},
+    KPHX:{lat:33.4343,lon:-112.0116},KFLG:{lat:35.1385,lon:-111.6709},
+    KPRC:{lat:34.6545,lon:-112.4196},KGCN:{lat:35.9524,lon:-112.1470},
+    KLAS:{lat:36.0840,lon:-115.1537},KLAX:{lat:33.9416,lon:-118.4085},
+    KSAN:{lat:32.7338,lon:-117.1933},KSFO:{lat:37.6213,lon:-122.3790},
+    KSEA:{lat:47.4502,lon:-122.3088},KDEN:{lat:39.8561,lon:-104.6737},
+    KABQ:{lat:35.0494,lon:-106.6170},KSLC:{lat:40.7899,lon:-111.9791},
+    KJFK:{lat:40.6413,lon:-73.7781},KMIA:{lat:25.7959,lon:-80.2870},
+    KORD:{lat:41.9742,lon:-87.9073},KDFW:{lat:32.8998,lon:-97.0403},
+    KBOS:{lat:42.3656,lon:-71.0096},KSNA:{lat:33.6762,lon:-117.8675}
+  };
+  function lookup(id){
+    if(DB[id])return DB[id];
+    var h=0;for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))%9973;
+    var brg=h%360,dd=(40+h%260)/60,b=DB.KPHX;
+    return {lat:b.lat+Math.cos(brg*RAD)*dd,lon:b.lon+Math.sin(brg*RAD)*dd/Math.cos(b.lat*RAD),fake:true};
+  }
+  function activateFpl(){
+    var f=el.fplFrom.value.toUpperCase().trim(),t=el.fplTo.value.toUpperCase().trim();
+    if(!f||!t){say('ENTER FROM AND TO','');return}
+    if(f===t){say('FROM = TO','');return}
+    var A=lookup(f),B=lookup(t);
+    var p1=A.lat*RAD,p2=B.lat*RAD,dl=(B.lon-A.lon)*RAD;
+    var y=Math.sin(dl)*Math.cos(p2);
+    var x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+    var brg=Math.round(norm(Math.atan2(y,x)/RAD));
+    var sa=Math.sin((p2-p1)/2),sc=Math.sin(dl/2);
+    var nm=2*3440.1*Math.asin(Math.sqrt(sa*sa+Math.cos(p1)*Math.cos(p2)*sc*sc));
+    COURSE=brg;
+    S.fpl={from:f,to:t,brg:brg,nm:nm,Lpx:Math.min(4000,Math.max(700,nm*8))};
+    S.captured=false;S.arrived=false;
+    delete S.done.cap;delete S.done.track;
+    chips.cap.classList.remove('done');chips.track.classList.remove('done');
+    chips.track.querySelector('.t').textContent='Tracking '+pad(brg)+'°';
+    var th=brg*RAD,fdx=Math.sin(th),fdy=-Math.cos(th),fnx=Math.cos(th),fny=Math.sin(th);
+    pos={x:fdx*40-fnx*52,y:fdy*40-fny*52};trail=[];tAcc=0;
+    done('fpl');
+    el.fplLeg.textContent=f+' → '+t+' · DTK '+pad(brg)+'° · '+Math.round(nm)+' NM'+((A.fake||B.fake)?' · FAKE WPT':'');
+    say('FPL ACTIVATED','ok');
+    render();
+  }
+  el.fplEnt.addEventListener('click',activateFpl);
+  el.fplFrom.addEventListener('keydown',function(e){if(e.key==='Enter')activateFpl()});
+  el.fplTo.addEventListener('keydown',function(e){if(e.key==='Enter')activateFpl()});
+  function turnTo(tgt,rate,dt){
+    var diff=((tgt-S.cur+540)%360)-180;
+    var r=rate*dt*Math.sign(diff);
+    if(Math.abs(r)>Math.abs(diff))r=diff;
+    S.cur=norm(S.cur+r);
+  }
 
   // moving map
   var mc=$('mapcv'),mx=mc.getContext('2d');
@@ -402,11 +490,20 @@
     for(sy=cy-ry;sy<h;sy+=g){mx.moveTo(0,sy);mx.lineTo(w,sy)}
     for(sy=cy-ry-g;sy>0;sy-=g){mx.moveTo(0,sy);mx.lineTo(w,sy)}
     mx.stroke();
-    // GPS course line (030), offset right of the aircraft by deviation
-    var b=COURSE*RAD,dx=Math.sin(b),dy=-Math.cos(b),nx=Math.cos(b),ny=Math.sin(b);
-    var px=cx+nx*S.dev*26,py=cy+ny*S.dev*26;
-    mx.strokeStyle='#e357e3';mx.lineWidth=2.5;
-    mx.beginPath();mx.moveTo(px-dx*900,py-dy*900);mx.lineTo(px+dx*900,py+dy*900);mx.stroke();
+    // flight-plan leg: origin -> destination, anchored to the world
+    if(S.fpl){
+      var b=COURSE*RAD,dx=Math.sin(b),dy=-Math.cos(b);
+      var ox2=cx-pos.x,oy2=cy-pos.y;
+      var ex=ox2+dx*S.fpl.Lpx,ey=oy2+dy*S.fpl.Lpx;
+      mx.strokeStyle='#e357e3';mx.lineWidth=2.5;
+      mx.beginPath();mx.moveTo(ox2-dx*300,oy2-dy*300);mx.lineTo(ex,ey);mx.stroke();
+      mx.font='700 9px "B612 Mono",monospace';
+      mx.fillStyle='#fff';
+      mx.beginPath();mx.arc(ox2,oy2,4,0,7);mx.fill();
+      mx.fillText(S.fpl.from,ox2+7,oy2+3);
+      mx.save();mx.translate(ex,ey);mx.rotate(Math.PI/4);mx.fillRect(-4,-4,8,8);mx.restore();
+      mx.fillText(S.fpl.to,ex+7,ey+3);
+    }
     // breadcrumb trail
     if(trail.length>1){
       mx.strokeStyle='rgba(39,217,95,.75)';mx.lineWidth=2;
@@ -431,20 +528,23 @@
   function loop(ts){
     if(last!==null){
       var dt=Math.min((ts-last)/1000,.1);
-      if(S.ap&&S.navMode&&!S.captured){
-        S.dev=Math.max(0,S.dev-0.45*dt);
-        if(S.dev<=0.15){S.captured=true;done('cap');say('GPS CAPTURED','ok')}
+      if(S.fpl){
+        var th=COURSE*RAD;
+        var xt=pos.x*Math.cos(th)+pos.y*Math.sin(th);
+        S.dev=Math.max(-2.5,Math.min(2.5,-xt/26));
+        if(S.ap&&S.navMode){
+          if(!S.captured){
+            turnTo(norm(COURSE-45*(xt>0?1:-1)),8,dt);
+            if(Math.abs(xt)<8){S.captured=true;done('cap');say('GPS CAPTURED','ok')}
+          }else{
+            turnTo(norm(COURSE-Math.max(-25,Math.min(25,xt*0.6))),8,dt);
+            var hd=Math.abs(((COURSE-S.cur+540)%360)-180);
+            if(!S.done.track&&Math.abs(xt)<6&&hd<3)done('track');
+            var alg=pos.x*Math.sin(th)-pos.y*Math.cos(th);
+            if(!S.arrived&&alg>S.fpl.Lpx){S.arrived=true;say('ARRIVING '+S.fpl.to,'ok')}
+          }
+        }
         render();
-      }else if(S.captured){
-        var moved=false;
-        if(S.dev>0){S.dev=Math.max(0,S.dev-0.6*dt);moved=true}
-        var diff=((COURSE-S.cur+540)%360)-180;
-        if(Math.abs(diff)>.4){
-          var r=10*dt*Math.sign(diff);
-          if(Math.abs(r)>Math.abs(diff))r=diff;
-          S.cur=norm(S.cur+r);moved=true;
-        }else if(S.done.cap&&!S.done.track){done('track');render()}
-        if(moved)render();
       }
       mapStep(dt);
     }

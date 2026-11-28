@@ -29,7 +29,11 @@
   }
   :focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:4px}
 
-  h1{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px;letter-spacing:.02em}
+  h1{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px;letter-spacing:.02em;text-align:center}
+  .pagenav{display:flex;gap:8px;margin-top:12px}
+  .pagenav a{font-family:'B612 Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--dim);text-decoration:none;border:1px solid #2a2f36;border-radius:999px;padding:3px 12px}
+  .pagenav a.active{color:var(--green);border-color:var(--green)}
+  .pagenav a:hover{color:var(--ink)}
   h1 small{font-family:'B612 Mono',monospace;font-weight:400;font-size:11px;color:var(--green);letter-spacing:.14em;display:block;margin-top:2px}
 
   /* ---------- steps strip ---------- */
@@ -182,6 +186,10 @@
 <body>
 
 <h1>Fly a heading — HDG mode<small>G1000 TRAINER · LESSON 1 · GFC 700</small></h1>
+<nav class="pagenav">
+  <a href="index.html" class="active">1 · HDG</a>
+  <a href="nav.html">2 · NAV</a>
+</nav>
 
 <div class="steps" id="steps">
   <div class="stepchip" data-s="bug"><span class="n">1</span><span class="t">HDG knob → 270°</span></div>

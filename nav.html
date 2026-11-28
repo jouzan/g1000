@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G1000 Trainer — NAV Mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14171b;
+    --ink:#e8ecef;
+    --dim:#9aa4ae;
+    --green:#27d95f;
+    --cyan:#53c8f0;
+    --magenta:#e357e3;
+    --amber:#f2b63c;
+    --panel:#45484d;
+    --panel-edge:#55585e;
+    --key:#26282b;
+    --key-edge:#17181a;
+    --bezel:#3a3d42;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:'B612',sans-serif;font-size:15px;
+    display:flex;flex-direction:column;align-items:center;
+    padding:28px 16px 60px;min-height:100vh;
+  }
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:4px}
+
+  h1{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px;letter-spacing:.02em;text-align:center}
+  h1 small{font-family:'B612 Mono',monospace;font-weight:400;font-size:11px;color:var(--green);letter-spacing:.14em;display:block;margin-top:2px}
+  .pagenav{display:flex;gap:8px;margin-top:12px}
+  .pagenav a{font-family:'B612 Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--dim);text-decoration:none;border:1px solid #2a2f36;border-radius:999px;padding:3px 12px}
+  .pagenav a.active{color:var(--green);border-color:var(--green)}
+  .pagenav a:hover{color:var(--ink)}
+
+  .steps{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:22px 0 26px}
+  .stepchip{display:flex;align-items:center;gap:9px;opacity:.85}
+  .stepchip .n{
+    width:34px;height:34px;border-radius:50%;flex:none;
+    background:var(--green);color:#06230f;
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 3px rgba(39,217,95,.14);
+  }
+  .stepchip .t{font-family:'B612 Mono',monospace;font-size:12.5px;color:var(--dim);letter-spacing:.02em}
+  .stepchip.done{opacity:1}
+  .stepchip.done .n{box-shadow:0 0 0 3px rgba(39,217,95,.25),0 0 16px rgba(39,217,95,.6)}
+  .stepchip.done .t{color:var(--green)}
+  .stepchip.now .n{animation:chippulse 1.6s ease-in-out infinite}
+  .stepchip.now .t{color:var(--ink)}
+  @keyframes chippulse{50%{box-shadow:0 0 0 5px rgba(39,217,95,.4),0 0 24px rgba(39,217,95,.85)}}
+  .nextline{
+    font-family:'B612 Mono',monospace;font-size:13.5px;font-weight:700;
+    color:var(--green);letter-spacing:.07em;text-align:center;
+    margin:-6px 0 20px;min-height:1.5em;
+  }
+  .nextline.watch{color:var(--cyan)}
+
+  .unit{
+    display:flex;gap:0;align-items:stretch;
+    background:#101216;border:1px solid #2a2f36;border-radius:16px;
+    padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.5);
+  }
+  .gfc{
+    background:linear-gradient(180deg,var(--panel-edge) 0%,var(--panel) 8%,#3c3f44 100%);
+    border-radius:10px;padding:18px 14px 16px;
+    width:148px;flex:none;
+    display:flex;flex-direction:column;align-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 4px 10px rgba(0,0,0,.5);
+  }
+  .krow{display:flex;gap:12px;margin-bottom:13px}
+  .k{
+    width:52px;height:30px;border-radius:7px;border:1px solid var(--key-edge);
+    background:linear-gradient(180deg,#34373b 0%,var(--key) 45%,#1d1f22 100%);
+    box-shadow:0 2px 0 #121315, inset 0 1px 0 rgba(255,255,255,.14);
+    color:#f0f3f5;font-family:'B612 Mono',monospace;font-weight:700;font-size:12px;
+    display:flex;align-items:center;justify-content:center;letter-spacing:.04em;
+    cursor:pointer;user-select:none;
+  }
+  .k:active{transform:translateY(2px);box-shadow:0 0 0 #121315, inset 0 1px 0 rgba(255,255,255,.1)}
+  .k.lit{box-shadow:0 2px 0 #121315, 0 0 0 2px var(--green), 0 0 14px rgba(39,217,95,.55)}
+  .k.hint{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 2px 0 #121315, 0 0 0 2px rgba(39,217,95,.9), 0 0 18px rgba(39,217,95,.7)}}
+
+  .altsel{margin-top:6px;display:flex;flex-direction:column;align-items:center}
+  .altsel .lbl{font-family:'B612 Mono',monospace;font-weight:700;font-size:12px;color:#f0f3f5;letter-spacing:.12em;margin-bottom:8px}
+  .knobset{position:relative;width:100px;height:72px}
+  .bigknob{
+    position:absolute;right:4px;top:0;width:64px;height:64px;border-radius:50%;
+    background:radial-gradient(circle at 34% 28%, #3c3f44 0%, #26282c 55%, #0e0f11 100%);
+    box-shadow:0 4px 10px rgba(0,0,0,.6), inset 0 2px 2px rgba(255,255,255,.1);
+  }
+  .smallknob{
+    position:absolute;left:0;bottom:2px;width:30px;height:30px;border-radius:50%;
+    background:radial-gradient(circle at 34% 28%, #4a4d52 0%, #2b2d31 60%, #121316 100%);
+    box-shadow:0 3px 7px rgba(0,0,0,.6), inset 0 1px 1px rgba(255,255,255,.14);
+  }
+  .smallknob::after{content:"";position:absolute;inset:9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #5a5e64 0%, #333539 70%)}
+
+  .pfd{
+    margin-left:18px;flex:1;min-width:0;
+    background:linear-gradient(180deg,#46494e 0%,var(--bezel) 10%,#303338 100%);
+    border-radius:10px;padding:12px 12px 10px;
+    display:flex;flex-direction:column;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.5);
+  }
+  .screen{
+    background:#000;border-radius:4px;flex:1;
+    padding:0;display:flex;flex-direction:column;align-items:center;
+    border:1px solid #17191c;min-width:380px;
+  }
+  .afcsbar{
+    width:100%;display:flex;align-items:center;
+    border-bottom:1px solid #23272c;
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:15px;
+    padding:8px 0;
+  }
+  .afcsbar .cell{flex:1;text-align:center;letter-spacing:.06em}
+  .afcsbar .cell small{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;min-height:12px}
+  .afcsbar .sep{width:1px;align-self:stretch;background:#23272c}
+  .m-act{color:var(--green)}
+  .m-arm{color:#fff}
+  .m-off{color:#2a2f35}
+
+  .srcwin{
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:14px;
+    border:1px solid #2a2f35;border-radius:3px;padding:1px 10px;margin:10px 0 4px;
+    align-self:flex-start;margin-left:14px;
+  }
+  .src-gps{color:var(--magenta)}
+  .src-vor{color:var(--green)}
+  .rosewrap{flex:1;display:flex;align-items:center;justify-content:center}
+
+  .softkeys{
+    width:100%;display:flex;gap:6px;padding:7px 10px;border-top:1px solid #23272c;
+    justify-content:center;
+  }
+  .sk{
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:11px;letter-spacing:.06em;
+    background:#17191d;color:#cfd6db;border:1px solid #2a2f35;border-radius:3px;
+    padding:5px 0;width:72px;text-align:center;cursor:pointer;
+  }
+  .sk:active{background:#23272c}
+  .sk.hint{animation:skpulse 1.6s ease-in-out infinite}
+  @keyframes skpulse{50%{box-shadow:0 0 0 2px rgba(39,217,95,.9),0 0 16px rgba(39,217,95,.7)}}
+
+  .bezelrow{display:flex;align-items:center;gap:10px;margin-top:10px;padding:0 4px;min-height:40px}
+  .msg{
+    margin-left:auto;font-family:'B612 Mono',monospace;font-size:12px;color:var(--amber);
+    max-width:300px;text-align:right;min-height:1.4em;align-self:center;
+  }
+  .msg.ok{color:var(--green)}
+  .legend{font-family:'B612 Mono',monospace;font-size:10px;color:#6a737d;letter-spacing:.06em;line-height:1.6}
+  .legend i{font-style:normal}
+  .legend .g{color:var(--green)} .legend .w{color:#fff} .legend .m{color:var(--magenta)}
+
+  .reset{margin-top:18px;background:none;border:1px solid #2a2f36;color:var(--dim);
+    font-family:'B612',sans-serif;font-size:12.5px;border-radius:7px;padding:6px 14px;cursor:pointer}
+  .reset:hover{color:var(--ink);border-color:#434c57}
+
+  @media (max-width:720px){
+    .unit{flex-direction:column;padding:14px}
+    .gfc{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:0 18px;padding:12px}
+    .krow{margin-bottom:10px}
+    .altsel{margin:0 0 0 8px}
+    .pfd{margin:14px 0 0}
+    .screen{min-width:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .k.hint,.sk.hint,.stepchip.now .n{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<h1>Track a course — NAV mode<small>G1000 TRAINER · LESSON 2 · GFC 700</small></h1>
+<nav class="pagenav">
+  <a href="index.html">1 · HDG</a>
+  <a href="nav.html" class="active">2 · NAV</a>
+</nav>
+
+<div class="steps" id="steps">
+  <div class="stepchip" data-s="src"><span class="n">1</span><span class="t">CDI softkey → GPS</span></div>
+  <div class="stepchip" data-s="ap"><span class="n">2</span><span class="t">Press AP</span></div>
+  <div class="stepchip" data-s="nav"><span class="n">3</span><span class="t">Press NAV</span></div>
+  <div class="stepchip" data-s="cap"><span class="n">4</span><span class="t">GPS white → green</span></div>
+  <div class="stepchip" data-s="track"><span class="n">5</span><span class="t">Tracking 030°</span></div>
+</div>
+
+<div class="nextline" id="nextline" aria-live="polite"></div>
+
+<div class="unit">
+
+  <div class="gfc" role="group" aria-label="AFCS controls">
+    <div class="krow"><button class="k" id="kAP" aria-pressed="false">AP</button><button class="k" data-inert>YD</button></div>
+    <div class="krow"><button class="k" data-inert>FD</button><button class="k" data-inert>HDG</button></div>
+    <div class="krow"><button class="k" id="kNAV" aria-pressed="false">NAV</button><button class="k" data-inert>APR</button></div>
+    <div class="krow"><button class="k" data-inert>ALT</button><button class="k" data-inert>VNV</button></div>
+    <div class="krow"><button class="k" data-inert>VS</button><button class="k" data-inert>DN</button></div>
+    <div class="krow"><button class="k" data-inert>IAS</button><button class="k" data-inert>UP</button></div>
+    <div class="altsel">
+      <div class="lbl">ALT SEL</div>
+      <div class="knobset"><div class="smallknob"></div><div class="bigknob"></div></div>
+    </div>
+  </div>
+
+  <div class="pfd">
+    <div class="screen">
+      <div class="afcsbar" aria-live="polite">
+        <div class="cell m-off" id="stLat">ROL<small id="stArm">&nbsp;</small></div><div class="sep"></div>
+        <div class="cell m-off" id="stAP">AP<small>&nbsp;</small></div><div class="sep"></div>
+        <div class="cell m-off" id="stVert">PIT<small>&nbsp;</small></div>
+      </div>
+      <div class="srcwin src-vor" id="srcWin">VOR1</div>
+      <div class="rosewrap">
+        <svg width="230" height="230" viewBox="-85 -85 170 170" role="img" aria-label="HSI with course deviation indicator">
+          <g id="rose">
+            <circle r="76" fill="#05070a" stroke="#2a2f35" stroke-width="2"/>
+            <g id="ticks"></g>
+            <g id="crs" stroke="#e357e3" fill="#e357e3">
+              <path d="M0 -62 L-6 -48 L-2 -48 L-2 -34 L2 -34 L2 -48 L6 -48 Z" stroke="none"/>
+              <rect x="-2" y="40" width="4" height="20" stroke="none"/>
+              <g stroke="none" fill="#5a626b">
+                <circle cx="-26" cy="0" r="2.6"/><circle cx="-13" cy="0" r="2.6"/>
+                <circle cx="13" cy="0" r="2.6"/><circle cx="26" cy="0" r="2.6"/>
+              </g>
+              <rect id="cdibar" x="-2" y="-30" width="4" height="60" stroke="none"/>
+            </g>
+          </g>
+          <path d="M0 -84 L-6 -94 L6 -94 Z" fill="#e8ecef"/>
+          <path d="M0 -58 L-7 -30 L0 -40 L7 -30 Z" fill="#e8ecef"/>
+          <text y="68" fill="#e8ecef" font-family="B612 Mono" font-size="13" font-weight="700" text-anchor="middle" id="curTxt">360°</text>
+        </svg>
+      </div>
+      <div class="softkeys">
+        <button class="sk" data-inert>INSET</button>
+        <button class="sk" data-inert>PFD</button>
+        <button class="sk" id="skCDI">CDI</button>
+        <button class="sk" data-inert>OBS</button>
+      </div>
+    </div>
+    <div class="bezelrow">
+      <div class="legend">
+        <i class="m">MAGENTA</i> = GPS COURSE 030°<br>
+        <i class="w">WHITE</i> = ARMED · <i class="g">GREEN</i> = ACTIVE
+      </div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<button class="reset" id="reset">Reset</button>
+
+<script>
+(function(){
+  var t='';
+  for(var d=0; d<360; d+=10){
+    var maj=d%30===0;
+    t+='<line x1="0" y1="-76" x2="0" y2="'+(maj?-66:-70)+'" stroke="#9aa4ae" stroke-width="'+(maj?2:1)+'" transform="rotate('+d+')"/>';
+    if(maj){
+      var l=d===0?'N':d===90?'E':d===180?'S':d===270?'W':(d/10);
+      t+='<text x="0" y="-52" fill="#cfd6db" font-family="B612 Mono" font-size="11" font-weight="700" text-anchor="middle" transform="rotate('+d+')">'+l+'</text>';
+    }
+  }
+  document.getElementById('ticks').innerHTML=t;
+
+  var $=function(id){return document.getElementById(id)};
+  var el={ap:$('kAP'),nav:$('kNAV'),cdi:$('skCDI'),
+          stLat:$('stLat'),stArm:$('stArm'),stAP:$('stAP'),stVert:$('stVert'),
+          srcWin:$('srcWin'),rose:$('rose'),crs:$('crs'),cdibar:$('cdibar'),
+          cur:$('curTxt'),msg:$('msg'),next:$('nextline'),reset:$('reset')};
+  var chips={};
+  document.querySelectorAll('.stepchip').forEach(function(c){chips[c.dataset.s]=c});
+
+  var COURSE=30;
+  var S;
+  function init(){
+    S={cur:360,dev:2.0,src:'VOR1',ap:false,navMode:false,captured:false,done:{}};
+    el.ap.setAttribute('aria-pressed','false');
+    el.nav.setAttribute('aria-pressed','false');
+    for(var k in chips) chips[k].classList.remove('done');
+    say('','');
+    render();
+  }
+  function norm(h){h=h%360;if(h<=0)h+=360;return h}
+  function pad(h){return String(Math.round(norm(h))).padStart(3,'0')}
+  function say(txt,cls){el.msg.textContent=txt;el.msg.className='msg'+(cls?' '+cls:'')}
+  function done(id){
+    if(S.done[id])return;
+    S.done[id]=true;
+    chips[id]&&chips[id].classList.add('done');
+  }
+
+  function render(){
+    var gps=S.src==='GPS';
+    el.srcWin.textContent=S.src;
+    el.srcWin.className='srcwin '+(gps?'src-gps':'src-vor');
+    el.stAP.className='cell '+(S.ap?'m-act':'m-off');
+    el.stVert.className='cell '+(S.ap?'m-act':'m-off');
+    el.stLat.childNodes[0].textContent=(S.navMode&&S.captured)?'GPS':'ROL';
+    el.stLat.className='cell '+(S.ap?'m-act':'m-off');
+    el.stArm.textContent=(S.navMode&&!S.captured)?'GPS':' ';
+    el.stArm.className=(S.navMode&&!S.captured)?'m-arm':'';
+    el.rose.setAttribute('transform','rotate('+(-S.cur)+')');
+    el.crs.setAttribute('transform','rotate('+COURSE+')');
+    el.cdibar.setAttribute('x',(S.dev*13-2).toFixed(1));
+    el.cur.textContent=pad(S.cur)+'°';
+    // hints + next action
+    var nowId=null, txt='', watch=false;
+    if(!S.done.src){nowId='src';txt='NEXT ▸ PRESS THE CDI SOFTKEY UNTIL IT SHOWS GPS (MAGENTA)'}
+    else if(!S.ap){nowId='ap';txt='NEXT ▸ PRESS THE AP KEY'}
+    else if(!S.navMode){nowId='nav';txt='NEXT ▸ PRESS THE NAV KEY — GPS ARMS IN WHITE'}
+    else if(!S.captured){nowId='cap';watch=true;txt='NOTHING TO PRESS ▸ GPS WHITE = ARMED — NEEDLE CENTERS, THEN IT CAPTURES'}
+    else if(!S.done.track){nowId='track';watch=true;txt='NOTHING TO PRESS ▸ GPS GREEN = ACTIVE — TURNING ONTO 030°'}
+    else {txt='COMPLETE ▸ AUTOPILOT TRACKS THE FLIGHT PLAN'}
+    el.next.textContent=txt;
+    el.next.className='nextline'+(watch?' watch':'');
+    for(var c in chips){chips[c].classList.toggle('now',c===nowId&&!chips[c].classList.contains('done'))}
+    el.cdi.classList.toggle('hint',!S.done.src);
+    el.ap.classList.toggle('hint',S.done.src&&!S.ap);
+    el.ap.classList.toggle('lit',S.ap);
+    el.nav.classList.toggle('hint',S.ap&&!S.navMode&&S.done.src);
+    el.nav.classList.toggle('lit',S.navMode&&S.ap);
+  }
+
+  el.cdi.addEventListener('click',function(){
+    S.src=S.src==='VOR1'?'GPS':S.src==='GPS'?'VOR2':'VOR1';
+    if(S.src==='GPS'){done('src');say('CDI: GPS','ok')}
+    else say('CDI: '+S.src,'');
+    render();
+  });
+  el.ap.addEventListener('click',function(){
+    S.ap=!S.ap;
+    el.ap.setAttribute('aria-pressed',S.ap);
+    if(S.ap){done('ap');say('AP · ROL · PIT','ok')}
+    else{S.navMode=false;S.captured=false;el.nav.setAttribute('aria-pressed','false');say('AP DISCONNECT','')}
+    render();
+  });
+  el.nav.addEventListener('click',function(){
+    if(!S.ap){say('PRESS AP FIRST','');return}
+    if(S.src!=='GPS'){say('SET CDI TO GPS FIRST (CDI SOFTKEY)','');return}
+    S.navMode=!S.navMode;
+    el.nav.setAttribute('aria-pressed',S.navMode);
+    if(S.navMode){done('nav');say('GPS ARMED','ok')}
+    else{S.captured=false}
+    render();
+  });
+  document.querySelectorAll('[data-inert]').forEach(function(b){
+    b.addEventListener('click',function(){say('NOT IN THIS LESSON','')});
+  });
+  el.reset.addEventListener('click',init);
+
+  var last=null;
+  function loop(ts){
+    if(last!==null){
+      var dt=Math.min((ts-last)/1000,.1);
+      if(S.ap&&S.navMode&&!S.captured){
+        S.dev=Math.max(0,S.dev-0.45*dt);
+        if(S.dev<=0.15){S.captured=true;done('cap');say('GPS CAPTURED','ok')}
+        render();
+      }else if(S.captured){
+        var moved=false;
+        if(S.dev>0){S.dev=Math.max(0,S.dev-0.6*dt);moved=true}
+        var diff=((COURSE-S.cur+540)%360)-180;
+        if(Math.abs(diff)>.4){
+          var r=10*dt*Math.sign(diff);
+          if(Math.abs(r)>Math.abs(diff))r=diff;
+          S.cur=norm(S.cur+r);moved=true;
+        }else if(S.done.cap&&!S.done.track){done('track');render()}
+        if(moved)render();
+      }
+    }
+    last=ts;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  init();
+})();
+</script>
+</body>
+</html>

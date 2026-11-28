@@ -47,6 +47,15 @@
   .stepchip.done .n{box-shadow:0 0 0 3px rgba(39,217,95,.25),0 0 16px rgba(39,217,95,.6)}
   .stepchip.done .t{color:var(--green)}
   .stepchip.done .n::after{content:""}
+  .stepchip.now .n{animation:chippulse 1.6s ease-in-out infinite}
+  .stepchip.now .t{color:var(--ink)}
+  @keyframes chippulse{50%{box-shadow:0 0 0 5px rgba(39,217,95,.4),0 0 24px rgba(39,217,95,.85)}}
+  .nextline{
+    font-family:'B612 Mono',monospace;font-size:13.5px;font-weight:700;
+    color:var(--green);letter-spacing:.07em;text-align:center;
+    margin:-6px 0 20px;min-height:1.5em;
+  }
+  .nextline.watch{color:var(--cyan)}
 
   /* ---------- the unit: panel + display in one box ---------- */
   .unit{
@@ -182,6 +191,8 @@
   <div class="stepchip" data-s="turn"><span class="n">5</span><span class="t">On heading 270°</span></div>
 </div>
 
+<div class="nextline" id="nextline" aria-live="polite"></div>
+
 <div class="unit">
 
   <!-- GFC 700 keypad -->
@@ -251,7 +262,8 @@
   var $=function(id){return document.getElementById(id)};
   var el={ap:$('kAP'),hdg:$('kHDG'),knob:$('hdgKnob'),L:$('knobL'),R:$('knobR'),
           stLat:$('stLat'),stAP:$('stAP'),stVert:$('stVert'),bugWin:$('bugWin'),
-          rose:$('rose'),bug:$('bug'),cur:$('curTxt'),msg:$('msg'),reset:$('reset')};
+          rose:$('rose'),bug:$('bug'),cur:$('curTxt'),msg:$('msg'),reset:$('reset'),
+          next:$('nextline')};
   var chips={};
   document.querySelectorAll('.stepchip').forEach(function(c){chips[c.dataset.s]=c});
 
@@ -292,6 +304,16 @@
     el.ap.classList.toggle('lit',S.ap);
     el.hdg.classList.toggle('hint',S.ap&&!S.hdgMode);
     el.hdg.classList.toggle('lit',S.hdgMode&&S.ap);
+    // what to do next
+    var nowId=null, txt='', watch=false;
+    if(!S.done.bug){nowId='bug';txt='NEXT ▸ TURN HDG KNOB TO 270° — CLICK ITS LEFT HALF (−10)'}
+    else if(!S.ap){nowId='ap';txt='NEXT ▸ PRESS THE AP KEY'}
+    else if(!S.hdgMode){nowId='hdg';txt='NEXT ▸ PRESS THE HDG KEY'}
+    else if(!S.done.turn){nowId='turn';watch=true;txt='NOTHING TO PRESS ▸ CHECK HDG · AP GREEN — WATCH THE TURN TO 270°'}
+    else {txt='COMPLETE ▸ ROTATE THE HDG KNOB ANYTIME TO STEER'}
+    el.next.textContent=txt;
+    el.next.className='nextline'+(watch?' watch':'');
+    for(var c in chips){chips[c].classList.toggle('now',c===nowId&&!chips[c].classList.contains('done'))}
   }
 
   el.ap.addEventListener('click',function(){

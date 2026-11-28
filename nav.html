@@ -163,6 +163,21 @@
     font-family:'B612',sans-serif;font-size:12.5px;border-radius:7px;padding:6px 14px;cursor:pointer}
   .reset:hover{color:var(--ink);border-color:#434c57}
 
+  /* moving map */
+  .mapp{
+    margin-left:18px;width:250px;flex:none;
+    background:linear-gradient(180deg,#46494e 0%,var(--bezel) 10%,#303338 100%);
+    border-radius:10px;padding:12px;display:flex;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.5);
+  }
+  .mapscreen{position:relative;flex:1;background:#000;border:1px solid #17191c;border-radius:4px;overflow:hidden;min-height:200px}
+  .mapscreen canvas{position:absolute;inset:0;width:100%;height:100%}
+  .maplabel{position:absolute;top:7px;left:9px;font-family:'B612 Mono',monospace;font-size:9px;letter-spacing:.12em;color:#6a737d;z-index:1}
+  @media (max-width:1150px){
+    .unit{flex-wrap:wrap}
+    .mapp{flex:1 1 100%;width:auto;margin:14px 0 0;min-height:230px}
+  }
+
   @media (max-width:720px){
     .unit{flex-direction:column;padding:14px}
     .gfc{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:0 18px;padding:12px}
@@ -252,6 +267,13 @@
       <div class="msg" id="msg" aria-live="polite"></div>
     </div>
   </div>
+
+  <div class="mapp" aria-label="Moving map">
+    <div class="mapscreen">
+      <canvas id="mapcv"></canvas>
+      <div class="maplabel">MAP · NORTH UP</div>
+    </div>
+  </div>
 </div>
 
 <button class="reset" id="reset">Reset</button>
@@ -281,6 +303,7 @@
   var S;
   function init(){
     S={cur:360,dev:2.0,src:'VOR1',ap:false,navMode:false,captured:false,done:{}};
+    pos={x:0,y:0};trail=[];tAcc=0;
     el.ap.setAttribute('aria-pressed','false');
     el.nav.setAttribute('aria-pressed','false');
     for(var k in chips) chips[k].classList.remove('done');
@@ -355,6 +378,55 @@
   });
   el.reset.addEventListener('click',init);
 
+  // moving map
+  var mc=$('mapcv'),mx=mc.getContext('2d');
+  var pos={x:0,y:0},trail=[],tAcc=0,SPD=46,RAD=Math.PI/180;
+  function mapStep(dt){
+    pos.x+=Math.sin(S.cur*RAD)*SPD*dt;
+    pos.y-=Math.cos(S.cur*RAD)*SPD*dt;
+    tAcc+=dt;
+    if(tAcc>0.08){trail.push({x:pos.x,y:pos.y});if(trail.length>600)trail.shift();tAcc=0}
+    drawMap();
+  }
+  function drawMap(){
+    var w=mc.clientWidth,h=mc.clientHeight;
+    if(!w||!h)return;
+    if(mc.width!==w||mc.height!==h){mc.width=w;mc.height=h}
+    mx.fillStyle='#0a1410';mx.fillRect(0,0,w,h);
+    var cx=w/2,cy=h*0.62,g=48,sx,sy;
+    mx.strokeStyle='rgba(120,170,140,.12)';mx.lineWidth=1;
+    var rx=((pos.x%g)+g)%g,ry=((pos.y%g)+g)%g;
+    mx.beginPath();
+    for(sx=cx-rx;sx<w;sx+=g){mx.moveTo(sx,0);mx.lineTo(sx,h)}
+    for(sx=cx-rx-g;sx>0;sx-=g){mx.moveTo(sx,0);mx.lineTo(sx,h)}
+    for(sy=cy-ry;sy<h;sy+=g){mx.moveTo(0,sy);mx.lineTo(w,sy)}
+    for(sy=cy-ry-g;sy>0;sy-=g){mx.moveTo(0,sy);mx.lineTo(w,sy)}
+    mx.stroke();
+    // GPS course line (030), offset right of the aircraft by deviation
+    var b=COURSE*RAD,dx=Math.sin(b),dy=-Math.cos(b),nx=Math.cos(b),ny=Math.sin(b);
+    var px=cx+nx*S.dev*26,py=cy+ny*S.dev*26;
+    mx.strokeStyle='#e357e3';mx.lineWidth=2.5;
+    mx.beginPath();mx.moveTo(px-dx*900,py-dy*900);mx.lineTo(px+dx*900,py+dy*900);mx.stroke();
+    // breadcrumb trail
+    if(trail.length>1){
+      mx.strokeStyle='rgba(39,217,95,.75)';mx.lineWidth=2;
+      mx.beginPath();
+      mx.moveTo(cx+trail[0].x-pos.x,cy+trail[0].y-pos.y);
+      for(var i=1;i<trail.length;i++)mx.lineTo(cx+trail[i].x-pos.x,cy+trail[i].y-pos.y);
+      mx.lineTo(cx,cy);mx.stroke();
+    }
+    // airplane
+    mx.save();mx.translate(cx,cy);mx.rotate(S.cur*RAD);
+    mx.fillStyle='#f2f5f7';
+    mx.beginPath();
+    mx.moveTo(0,-11);mx.lineTo(2.4,-3.5);mx.lineTo(11,2);mx.lineTo(11,4.6);mx.lineTo(2.4,2.6);
+    mx.lineTo(1.9,8);mx.lineTo(5,10.4);mx.lineTo(5,12);mx.lineTo(0,10.8);
+    mx.lineTo(-5,12);mx.lineTo(-5,10.4);mx.lineTo(-1.9,8);mx.lineTo(-2.4,2.6);
+    mx.lineTo(-11,4.6);mx.lineTo(-11,2);mx.lineTo(-2.4,-3.5);
+    mx.closePath();mx.fill();
+    mx.restore();
+  }
+
   var last=null;
   function loop(ts){
     if(last!==null){
@@ -374,6 +446,7 @@
         }else if(S.done.cap&&!S.done.track){done('track');render()}
         if(moved)render();
       }
+      mapStep(dt);
     }
     last=ts;
     requestAnimationFrame(loop);

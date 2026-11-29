@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G1000 Trainer — VOR Mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14171b;
+    --ink:#e8ecef;
+    --dim:#9aa4ae;
+    --green:#27d95f;
+    --cyan:#53c8f0;
+    --magenta:#e357e3;
+    --amber:#f2b63c;
+    --panel:#45484d;
+    --panel-edge:#55585e;
+    --key:#26282b;
+    --key-edge:#17181a;
+    --bezel:#3a3d42;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:'B612',sans-serif;font-size:15px;
+    display:flex;flex-direction:column;align-items:center;
+    padding:28px 16px 60px;min-height:100vh;
+  }
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:4px}
+
+  h1{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px;letter-spacing:.02em;text-align:center}
+  h1 small{font-family:'B612 Mono',monospace;font-weight:400;font-size:11px;color:var(--green);letter-spacing:.14em;display:block;margin-top:2px}
+  .pagenav{display:flex;gap:8px;margin-top:12px}
+  .pagenav a{font-family:'B612 Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--dim);text-decoration:none;border:1px solid #2a2f36;border-radius:999px;padding:3px 12px}
+  .pagenav a.active{color:var(--green);border-color:var(--green)}
+  .pagenav a:hover{color:var(--ink)}
+
+  .steps{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:center;margin:22px 0 26px;max-width:980px}
+  .stepchip{display:flex;align-items:center;gap:9px;opacity:.85}
+  .stepchip .n{
+    width:34px;height:34px;border-radius:50%;flex:none;
+    background:var(--green);color:#06230f;
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 3px rgba(39,217,95,.14);
+  }
+  .stepchip .t{font-family:'B612 Mono',monospace;font-size:12.5px;color:var(--dim);letter-spacing:.02em}
+  .stepchip.done{opacity:1}
+  .stepchip.done .n{box-shadow:0 0 0 3px rgba(39,217,95,.25),0 0 16px rgba(39,217,95,.6)}
+  .stepchip.done .t{color:var(--green)}
+  .stepchip.now .n{animation:chippulse 1.6s ease-in-out infinite}
+  .stepchip.now .t{color:var(--ink)}
+  @keyframes chippulse{50%{box-shadow:0 0 0 5px rgba(39,217,95,.4),0 0 24px rgba(39,217,95,.85)}}
+  .nextline{
+    font-family:'B612 Mono',monospace;font-size:13.5px;font-weight:700;
+    color:var(--green);letter-spacing:.07em;text-align:center;
+    margin:-6px 0 20px;min-height:1.5em;
+  }
+  .nextline.watch{color:var(--cyan)}
+
+  .unit{
+    display:flex;gap:0;align-items:stretch;
+    background:#101216;border:1px solid #2a2f36;border-radius:16px;
+    padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.5);
+  }
+  .gfc{
+    background:linear-gradient(180deg,var(--panel-edge) 0%,var(--panel) 8%,#3c3f44 100%);
+    border-radius:10px;padding:18px 14px 16px;
+    width:148px;flex:none;
+    display:flex;flex-direction:column;align-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 4px 10px rgba(0,0,0,.5);
+  }
+  .krow{display:flex;gap:12px;margin-bottom:13px}
+  .k{
+    width:52px;height:30px;border-radius:7px;border:1px solid var(--key-edge);
+    background:linear-gradient(180deg,#34373b 0%,var(--key) 45%,#1d1f22 100%);
+    box-shadow:0 2px 0 #121315, inset 0 1px 0 rgba(255,255,255,.14);
+    color:#f0f3f5;font-family:'B612 Mono',monospace;font-weight:700;font-size:12px;
+    display:flex;align-items:center;justify-content:center;letter-spacing:.04em;
+    cursor:pointer;user-select:none;
+  }
+  .k:active{transform:translateY(2px);box-shadow:0 0 0 #121315, inset 0 1px 0 rgba(255,255,255,.1)}
+  .k.lit{box-shadow:0 2px 0 #121315, 0 0 0 2px var(--green), 0 0 14px rgba(39,217,95,.55)}
+  .k.hint{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 2px 0 #121315, 0 0 0 2px rgba(39,217,95,.9), 0 0 18px rgba(39,217,95,.7)}}
+
+  .altsel{margin-top:6px;display:flex;flex-direction:column;align-items:center}
+  .altsel .lbl{font-family:'B612 Mono',monospace;font-weight:700;font-size:12px;color:#f0f3f5;letter-spacing:.12em;margin-bottom:8px}
+  .knobset{position:relative;width:100px;height:72px}
+  .bigknob{
+    position:absolute;right:4px;top:0;width:64px;height:64px;border-radius:50%;
+    background:radial-gradient(circle at 34% 28%, #3c3f44 0%, #26282c 55%, #0e0f11 100%);
+    box-shadow:0 4px 10px rgba(0,0,0,.6), inset 0 2px 2px rgba(255,255,255,.1);
+  }
+  .smallknob{
+    position:absolute;left:0;bottom:2px;width:30px;height:30px;border-radius:50%;
+    background:radial-gradient(circle at 34% 28%, #4a4d52 0%, #2b2d31 60%, #121316 100%);
+    box-shadow:0 3px 7px rgba(0,0,0,.6), inset 0 1px 1px rgba(255,255,255,.14);
+  }
+  .smallknob::after{content:"";position:absolute;inset:9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #5a5e64 0%, #333539 70%)}
+
+  .pfd{
+    margin-left:18px;flex:1;min-width:0;
+    background:linear-gradient(180deg,#46494e 0%,var(--bezel) 10%,#303338 100%);
+    border-radius:10px;padding:12px 12px 10px;
+    display:flex;flex-direction:column;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.5);
+  }
+  .screen{
+    background:#000;border-radius:4px;flex:1;
+    padding:0;display:flex;flex-direction:column;align-items:center;
+    border:1px solid #17191c;min-width:380px;
+  }
+  .afcsbar{
+    width:100%;display:flex;align-items:center;
+    border-bottom:1px solid #23272c;
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:15px;
+    padding:8px 0;
+  }
+  .afcsbar .cell{flex:1;text-align:center;letter-spacing:.06em}
+  .afcsbar .cell small{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;min-height:12px}
+  .afcsbar .sep{width:1px;align-self:stretch;background:#23272c}
+  .m-act{color:var(--green)}
+  .m-arm{color:#fff}
+  .m-off{color:#2a2f35}
+
+  .toprow{width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
+  .navbox{
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:13px;
+    border:1px solid #2a2f35;border-radius:3px;padding:3px 10px;
+    display:flex;gap:9px;align-items:center;
+  }
+  .navbox .lbl{font-size:10px;color:#6a737d;letter-spacing:.08em}
+  .navbox .act{color:#fff}
+  .navbox .swapcar{color:#6a737d;font-size:11px}
+  .navbox .sby{color:var(--cyan)}
+  .srcwin{
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:14px;
+    border:1px solid #2a2f35;border-radius:3px;padding:1px 10px;
+  }
+  .crswin{
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:13px;color:var(--green);
+    border:1px solid #2a2f35;border-radius:3px;padding:2px 10px;margin-left:auto;
+  }
+  .src-gps{color:var(--magenta)}
+  .src-vor{color:var(--green)}
+  .rosewrap{flex:1;display:flex;align-items:center;justify-content:center}
+
+  .softkeys{
+    width:100%;display:flex;gap:6px;padding:7px 10px;border-top:1px solid #23272c;
+    justify-content:center;
+  }
+  .sk{
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:11px;letter-spacing:.06em;
+    background:#17191d;color:#cfd6db;border:1px solid #2a2f35;border-radius:3px;
+    padding:5px 0;width:72px;text-align:center;cursor:pointer;
+  }
+  .sk:active{background:#23272c}
+  .sk.hint{animation:skpulse 1.6s ease-in-out infinite}
+  @keyframes skpulse{50%{box-shadow:0 0 0 2px rgba(39,217,95,.9),0 0 16px rgba(39,217,95,.7)}}
+
+  .bezelrow{display:flex;align-items:center;gap:14px;margin-top:10px;padding:0 4px;min-height:46px;flex-wrap:wrap}
+  .cluster{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .cluster .clbl{font-family:'B612 Mono',monospace;font-size:9px;color:#c7ccd1;letter-spacing:.1em}
+  .cluster .btns{display:flex;gap:5px}
+  .bz{
+    font-family:'B612 Mono',monospace;font-weight:700;font-size:10.5px;
+    background:#26282c;color:#e8ecef;border:1px solid #17191a;border-radius:5px;
+    padding:5px 8px;cursor:pointer;
+    box-shadow:0 2px 0 #121315, inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .bz:active{transform:translateY(1px);box-shadow:0 1px 0 #121315}
+  .cluster.hint .bz{animation:pulse 1.6s ease-in-out infinite}
+  .msg{
+    margin-left:auto;font-family:'B612 Mono',monospace;font-size:12px;color:var(--amber);
+    max-width:260px;text-align:right;min-height:1.4em;align-self:center;
+  }
+  .msg.ok{color:var(--green)}
+
+  .mapp{
+    margin-left:18px;width:250px;flex:none;
+    background:linear-gradient(180deg,#46494e 0%,var(--bezel) 10%,#303338 100%);
+    border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 4px 10px rgba(0,0,0,.5);
+  }
+  .stinfo{
+    background:#000;border:1px solid #17191c;border-radius:4px;padding:9px 10px;
+    font-family:'B612 Mono',monospace;font-size:10px;color:var(--green);letter-spacing:.05em;line-height:1.7;
+  }
+  .stinfo b{color:#fff;font-size:12px}
+  .mapscreen{position:relative;flex:1;background:#000;border:1px solid #17191c;border-radius:4px;overflow:hidden;min-height:200px}
+  .mapscreen canvas{position:absolute;inset:0;width:100%;height:100%}
+  .maplabel{position:absolute;top:7px;left:9px;font-family:'B612 Mono',monospace;font-size:9px;letter-spacing:.12em;color:#6a737d;z-index:1}
+  @media (max-width:1150px){
+    .unit{flex-wrap:wrap}
+    .mapp{flex:1 1 100%;width:auto;margin:14px 0 0;min-height:230px}
+  }
+
+  .reset{margin-top:18px;background:none;border:1px solid #2a2f36;color:var(--dim);
+    font-family:'B612',sans-serif;font-size:12.5px;border-radius:7px;padding:6px 14px;cursor:pointer}
+  .reset:hover{color:var(--ink);border-color:#434c57}
+
+  @media (max-width:720px){
+    .unit{flex-direction:column;padding:14px}
+    .gfc{width:100%;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:0 18px;padding:12px}
+    .krow{margin-bottom:10px}
+    .altsel{margin:0 0 0 8px}
+    .pfd{margin:14px 0 0}
+    .screen{min-width:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .k.hint,.sk.hint,.cluster.hint .bz,.stepchip.now .n{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<h1>Track a VOR radial — NAV mode (VOR)<small>G1000 TRAINER · LESSON 3 · GFC 700</small></h1>
+<nav class="pagenav">
+  <a href="index.html">1 · HDG</a>
+  <a href="nav.html">2 · NAV</a>
+  <a href="vor.html" class="active">3 · VOR</a>
+</nav>
+
+<div class="steps" id="steps">
+  <div class="stepchip" data-s="tune"><span class="n">1</span><span class="t">Tune 115.60 STBY</span></div>
+  <div class="stepchip" data-s="xfr"><span class="n">2</span><span class="t">Press ⇄ → ACTIVE</span></div>
+  <div class="stepchip" data-s="src"><span class="n">3</span><span class="t">CDI → VOR1</span></div>
+  <div class="stepchip" data-s="crs"><span class="n">4</span><span class="t">CRS → 045°</span></div>
+  <div class="stepchip" data-s="ap"><span class="n">5</span><span class="t">Press AP</span></div>
+  <div class="stepchip" data-s="nav"><span class="n">6</span><span class="t">Press NAV</span></div>
+  <div class="stepchip" data-s="track"><span class="n">7</span><span class="t">VOR green · 045°</span></div>
+</div>
+
+<div class="nextline" id="nextline" aria-live="polite"></div>
+
+<div class="unit">
+
+  <div class="gfc" role="group" aria-label="AFCS controls">
+    <div class="krow"><button class="k" id="kAP" aria-pressed="false">AP</button><button class="k" data-inert>YD</button></div>
+    <div class="krow"><button class="k" data-inert>FD</button><button class="k" data-inert>HDG</button></div>
+    <div class="krow"><button class="k" id="kNAV" aria-pressed="false">NAV</button><button class="k" data-inert>APR</button></div>
+    <div class="krow"><button class="k" data-inert>ALT</button><button class="k" data-inert>VNV</button></div>
+    <div class="krow"><button class="k" data-inert>VS</button><button class="k" data-inert>DN</button></div>
+    <div class="krow"><button class="k" data-inert>IAS</button><button class="k" data-inert>UP</button></div>
+    <div class="altsel">
+      <div class="lbl">ALT SEL</div>
+      <div class="knobset"><div class="smallknob"></div><div class="bigknob"></div></div>
+    </div>
+  </div>
+
+  <div class="pfd">
+    <div class="screen">
+      <div class="afcsbar" aria-live="polite">
+        <div class="cell m-off" id="stLat">ROL<small id="stArm">&nbsp;</small></div><div class="sep"></div>
+        <div class="cell m-off" id="stAP">AP<small>&nbsp;</small></div><div class="sep"></div>
+        <div class="cell m-off" id="stVert">PIT<small>&nbsp;</small></div>
+      </div>
+      <div class="toprow">
+        <div class="navbox" aria-label="NAV1 radio">
+          <span class="lbl">NAV1</span>
+          <span class="act" id="fqAct">108.00</span>
+          <span class="swapcar">⇄</span>
+          <span class="sby" id="fqSby">112.60</span>
+        </div>
+        <div class="srcwin src-gps" id="srcWin">GPS</div>
+        <div class="crswin" id="crsWin">CRS 360°</div>
+      </div>
+      <div class="rosewrap">
+        <svg width="220" height="220" viewBox="-85 -85 170 170" role="img" aria-label="HSI with VOR course deviation indicator">
+          <g id="rose">
+            <circle r="76" fill="#05070a" stroke="#2a2f35" stroke-width="2"/>
+            <g id="ticks"></g>
+            <g id="crs" stroke="#27d95f" fill="#27d95f">
+              <path d="M0 -62 L-6 -48 L-2 -48 L-2 -34 L2 -34 L2 -48 L6 -48 Z" stroke="none"/>
+              <rect x="-2" y="40" width="4" height="20" stroke="none"/>
+              <g stroke="none" fill="#5a626b">
+                <circle cx="-26" cy="0" r="2.6"/><circle cx="-13" cy="0" r="2.6"/>
+                <circle cx="13" cy="0" r="2.6"/><circle cx="26" cy="0" r="2.6"/>
+              </g>
+              <rect id="cdibar" x="-2" y="-30" width="4" height="60" stroke="none"/>
+            </g>
+          </g>
+          <path d="M0 -84 L-6 -94 L6 -94 Z" fill="#e8ecef"/>
+          <path d="M0 -58 L-7 -30 L0 -40 L7 -30 Z" fill="#e8ecef"/>
+          <text y="68" fill="#e8ecef" font-family="B612 Mono" font-size="13" font-weight="700" text-anchor="middle" id="curTxt">360°</text>
+        </svg>
+      </div>
+      <div class="softkeys">
+        <button class="sk" data-inert>INSET</button>
+        <button class="sk" data-inert>PFD</button>
+        <button class="sk" id="skCDI">CDI</button>
+        <button class="sk" data-inert>OBS</button>
+      </div>
+    </div>
+    <div class="bezelrow">
+      <div class="cluster" id="clFq">
+        <div class="clbl">NAV VOL/TUNE</div>
+        <div class="btns">
+          <button class="bz" id="fqDn">−1.00</button>
+          <button class="bz" id="fqDnS">−.05</button>
+          <button class="bz" id="fqUpS">+.05</button>
+          <button class="bz" id="fqUp">+1.00</button>
+        </div>
+      </div>
+      <div class="cluster" id="clXfr">
+        <div class="clbl">XFER</div>
+        <div class="btns"><button class="bz" id="xfr" style="padding:5px 14px">⇄</button></div>
+      </div>
+      <div class="cluster" id="clCrs">
+        <div class="clbl">CRS</div>
+        <div class="btns">
+          <button class="bz" id="crsDn">−5</button>
+          <button class="bz" id="crsUp">+5</button>
+        </div>
+      </div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="mapp" aria-label="Moving map">
+    <div class="stinfo"><b>PXR</b> · PHOENIX VOR · <b>115.60</b><br>TASK: INTERCEPT &amp; TRACK THE 045° COURSE</div>
+    <div class="mapscreen">
+      <canvas id="mapcv"></canvas>
+      <div class="maplabel">MAP · NORTH UP</div>
+    </div>
+  </div>
+</div>
+
+<button class="reset" id="reset">Reset</button>
+
+<script>
+(function(){
+  var t='';
+  for(var d=0; d<360; d+=10){
+    var maj=d%30===0;
+    t+='<line x1="0" y1="-76" x2="0" y2="'+(maj?-66:-70)+'" stroke="#9aa4ae" stroke-width="'+(maj?2:1)+'" transform="rotate('+d+')"/>';
+    if(maj){
+      var l=d===0?'N':d===90?'E':d===180?'S':d===270?'W':(d/10);
+      t+='<text x="0" y="-52" fill="#cfd6db" font-family="B612 Mono" font-size="11" font-weight="700" text-anchor="middle" transform="rotate('+d+')">'+l+'</text>';
+    }
+  }
+  document.getElementById('ticks').innerHTML=t;
+
+  var $=function(id){return document.getElementById(id)};
+  var el={ap:$('kAP'),nav:$('kNAV'),cdi:$('skCDI'),
+          stLat:$('stLat'),stArm:$('stArm'),stAP:$('stAP'),stVert:$('stVert'),
+          srcWin:$('srcWin'),rose:$('rose'),crs:$('crs'),cdibar:$('cdibar'),
+          cur:$('curTxt'),msg:$('msg'),next:$('nextline'),reset:$('reset'),
+          fqAct:$('fqAct'),fqSby:$('fqSby'),crsWin:$('crsWin'),
+          clFq:$('clFq'),clXfr:$('clXfr'),clCrs:$('clCrs'),
+          fqDn:$('fqDn'),fqUp:$('fqUp'),fqDnS:$('fqDnS'),fqUpS:$('fqUpS'),
+          xfr:$('xfr'),crsDn:$('crsDn'),crsUp:$('crsUp')};
+  var chips={};
+  document.querySelectorAll('.stepchip').forEach(function(c){chips[c.dataset.s]=c});
+
+  var TARGET=11560, CRSGOAL=45;
+  var S;
+  function init(){
+    S={cur:360,dev:0,src:'GPS',ap:false,navMode:false,captured:false,passed:false,
+       sby:11260,act:10800,crs:360,done:{}};
+    pos=startPos();trail=[];tAcc=0;
+    el.ap.setAttribute('aria-pressed','false');
+    el.nav.setAttribute('aria-pressed','false');
+    for(var k in chips) chips[k].classList.remove('done');
+    say('','');
+    render();
+  }
+  function norm(h){h=h%360;if(h<=0)h+=360;return h}
+  function pad(h){return String(Math.round(norm(h))).padStart(3,'0')}
+  function fq(v){return (v/100).toFixed(2)}
+  function tuned(){return S.act===TARGET}
+  function say(txt,cls){el.msg.textContent=txt;el.msg.className='msg'+(cls?' '+cls:'')}
+  function done(id){
+    if(S.done[id])return;
+    S.done[id]=true;
+    chips[id]&&chips[id].classList.add('done');
+  }
+  function startPos(){
+    var th=CRSGOAL*Math.PI/180;
+    var dx=Math.sin(th),dy=-Math.cos(th),nx=Math.cos(th),ny=Math.sin(th);
+    return {x:dx*-400-nx*52,y:dy*-400-ny*52};
+  }
+
+  function render(){
+    var vor=S.src==='VOR1';
+    el.srcWin.textContent=S.src;
+    el.srcWin.className='srcwin '+(S.src==='GPS'?'src-gps':'src-vor');
+    el.fqAct.textContent=fq(S.act);
+    el.fqSby.textContent=fq(S.sby);
+    el.fqAct.style.color=tuned()?'#27d95f':'#fff';
+    el.crsWin.textContent='CRS '+pad(S.crs)+'°';
+    el.stAP.className='cell '+(S.ap?'m-act':'m-off');
+    el.stVert.className='cell '+(S.ap?'m-act':'m-off');
+    el.stLat.childNodes[0].textContent=(S.navMode&&S.captured)?'VOR':'ROL';
+    el.stLat.className='cell '+(S.ap?'m-act':'m-off');
+    el.stArm.textContent=(S.navMode&&!S.captured)?'VOR':' ';
+    el.stArm.className=(S.navMode&&!S.captured)?'m-arm':'';
+    el.rose.setAttribute('transform','rotate('+(-S.cur)+')');
+    el.crs.style.display=vor?'':'none';
+    el.crs.setAttribute('transform','rotate('+S.crs+')');
+    el.cdibar.style.display=(vor&&tuned())?'':'none';
+    el.cdibar.setAttribute('x',(S.dev*13-2).toFixed(1));
+    el.cur.textContent=pad(S.cur)+'°';
+    // next action + hints
+    var nowId=null, txt='', watch=false;
+    if(!tuned()&&S.sby!==TARGET){nowId='tune';txt='NEXT ▸ TUNE STBY TO 115.60 — NAV TUNE KEYS (−1.00 / +.05)'}
+    else if(!tuned()){nowId='xfr';txt='NEXT ▸ PRESS ⇄ TO MAKE 115.60 ACTIVE'}
+    else if(!vor){nowId='src';txt='NEXT ▸ PRESS THE CDI SOFTKEY UNTIL VOR1 (GREEN)'}
+    else if(S.crs!==CRSGOAL){nowId='crs';txt='NEXT ▸ SET CRS TO 045° — CRS KEYS'}
+    else if(!S.ap){nowId='ap';txt='NEXT ▸ PRESS THE AP KEY'}
+    else if(!S.navMode){nowId='nav';txt='NEXT ▸ PRESS THE NAV KEY — VOR ARMS IN WHITE'}
+    else if(!S.captured){nowId='track';watch=true;txt='NOTHING TO PRESS ▸ VOR WHITE = ARMED — INTERCEPTING THE RADIAL'}
+    else if(!S.done.track){nowId='track';watch=true;txt='NOTHING TO PRESS ▸ VOR GREEN = ACTIVE — TURNING ONTO 045°'}
+    else {txt='COMPLETE ▸ TRACKING THE PXR 045° COURSE'}
+    el.next.textContent=txt;
+    el.next.className='nextline'+(watch?' watch':'');
+    for(var c in chips){chips[c].classList.toggle('now',c===nowId&&!chips[c].classList.contains('done'))}
+    el.clFq.classList.toggle('hint',nowId==='tune');
+    el.clXfr.classList.toggle('hint',nowId==='xfr');
+    el.clCrs.classList.toggle('hint',nowId==='crs');
+    el.cdi.classList.toggle('hint',nowId==='src');
+    el.ap.classList.toggle('hint',nowId==='ap');
+    el.ap.classList.toggle('lit',S.ap);
+    el.nav.classList.toggle('hint',nowId==='nav');
+    el.nav.classList.toggle('lit',S.navMode&&S.ap);
+  }
+
+  function nudgeFq(d){
+    S.sby=Math.min(11795,Math.max(10800,S.sby+d));
+    if(S.sby===TARGET){done('tune');say('STBY 115.60 SET','ok')}
+    render();
+  }
+  el.fqDn.addEventListener('click',function(){nudgeFq(-100)});
+  el.fqUp.addEventListener('click',function(){nudgeFq(100)});
+  el.fqDnS.addEventListener('click',function(){nudgeFq(-5)});
+  el.fqUpS.addEventListener('click',function(){nudgeFq(5)});
+  el.xfr.addEventListener('click',function(){
+    var a=S.act;S.act=S.sby;S.sby=a;
+    if(tuned()){done('xfr');say('NAV1 ACTIVE 115.60 — PXR','ok')}
+    else say('ACTIVE '+fq(S.act),'');
+    render();
+  });
+  function nudgeCrs(d){
+    S.crs=norm(S.crs+d);
+    if(S.crs===CRSGOAL){done('crs');say('CRS 045° SET','ok')}
+    render();
+  }
+  el.crsDn.addEventListener('click',function(){nudgeCrs(-5)});
+  el.crsUp.addEventListener('click',function(){nudgeCrs(5)});
+
+  el.cdi.addEventListener('click',function(){
+    S.src=S.src==='GPS'?'VOR1':S.src==='VOR1'?'VOR2':'GPS';
+    if(S.src==='VOR1'){done('src');say('CDI: VOR1','ok')}
+    else say('CDI: '+S.src,'');
+    render();
+  });
+  el.ap.addEventListener('click',function(){
+    S.ap=!S.ap;
+    el.ap.setAttribute('aria-pressed',S.ap);
+    if(S.ap){done('ap');say('AP · ROL · PIT','ok')}
+    else{S.navMode=false;S.captured=false;el.nav.setAttribute('aria-pressed','false');say('AP DISCONNECT','')}
+    render();
+  });
+  el.nav.addEventListener('click',function(){
+    if(!tuned()){say('NO SIGNAL — TUNE 115.60 ACTIVE FIRST','');return}
+    if(S.src!=='VOR1'){say('SET CDI TO VOR1 FIRST (CDI SOFTKEY)','');return}
+    if(!S.ap){say('PRESS AP FIRST','');return}
+    S.navMode=!S.navMode;
+    el.nav.setAttribute('aria-pressed',S.navMode);
+    if(S.navMode){done('nav');say('VOR ARMED','ok')}
+    else{S.captured=false}
+    render();
+  });
+  document.querySelectorAll('[data-inert]').forEach(function(b){
+    b.addEventListener('click',function(){say('NOT IN THIS LESSON','')});
+  });
+  el.reset.addEventListener('click',init);
+
+  function turnTo(tgt,rate,dt){
+    var diff=((tgt-S.cur+540)%360)-180;
+    var r=rate*dt*Math.sign(diff);
+    if(Math.abs(r)>Math.abs(diff))r=diff;
+    S.cur=norm(S.cur+r);
+  }
+
+  // moving map (VOR station at world 0,0)
+  var mc=$('mapcv'),mx=mc.getContext('2d');
+  var pos={x:0,y:0},trail=[],tAcc=0,SPD=46,RAD=Math.PI/180;
+  function mapStep(dt){
+    pos.x+=Math.sin(S.cur*RAD)*SPD*dt;
+    pos.y-=Math.cos(S.cur*RAD)*SPD*dt;
+    tAcc+=dt;
+    if(tAcc>0.08){trail.push({x:pos.x,y:pos.y});if(trail.length>600)trail.shift();tAcc=0}
+    drawMap();
+  }
+  function drawMap(){
+    var w=mc.clientWidth,h=mc.clientHeight;
+    if(!w||!h)return;
+    if(mc.width!==w||mc.height!==h){mc.width=w;mc.height=h}
+    mx.fillStyle='#0a1410';mx.fillRect(0,0,w,h);
+    var cx=w/2,cy=h*0.62,g=48,sx,sy;
+    mx.strokeStyle='rgba(120,170,140,.12)';mx.lineWidth=1;
+    var rx=((pos.x%g)+g)%g,ry=((pos.y%g)+g)%g;
+    mx.beginPath();
+    for(sx=cx-rx;sx<w;sx+=g){mx.moveTo(sx,0);mx.lineTo(sx,h)}
+    for(sx=cx-rx-g;sx>0;sx-=g){mx.moveTo(sx,0);mx.lineTo(sx,h)}
+    for(sy=cy-ry;sy<h;sy+=g){mx.moveTo(0,sy);mx.lineTo(w,sy)}
+    for(sy=cy-ry-g;sy>0;sy-=g){mx.moveTo(0,sy);mx.lineTo(w,sy)}
+    mx.stroke();
+    var ox2=cx-pos.x,oy2=cy-pos.y;
+    // selected course through the station (when receiving on VOR1)
+    if(tuned()&&S.src==='VOR1'){
+      var b=S.crs*RAD,dx=Math.sin(b),dy=-Math.cos(b);
+      mx.strokeStyle='#27d95f';mx.lineWidth=2;
+      mx.beginPath();mx.moveTo(ox2-dx*900,oy2-dy*900);mx.lineTo(ox2+dx*900,oy2+dy*900);mx.stroke();
+    }
+    // VOR station symbol (hexagon)
+    mx.strokeStyle='#8fd8ff';mx.lineWidth=1.6;
+    mx.beginPath();
+    for(var i=0;i<6;i++){
+      var a=Math.PI/3*i-Math.PI/6;
+      var hx=ox2+Math.cos(a)*7,hy=oy2+Math.sin(a)*7;
+      i?mx.lineTo(hx,hy):mx.moveTo(hx,hy);
+    }
+    mx.closePath();mx.stroke();
+    mx.fillStyle='#8fd8ff';
+    mx.beginPath();mx.arc(ox2,oy2,1.8,0,7);mx.fill();
+    mx.font='700 9px "B612 Mono",monospace';
+    mx.fillText('PXR',ox2+11,oy2+3);
+    // breadcrumb trail
+    if(trail.length>1){
+      mx.strokeStyle='rgba(39,217,95,.75)';mx.lineWidth=2;
+      mx.beginPath();
+      mx.moveTo(cx+trail[0].x-pos.x,cy+trail[0].y-pos.y);
+      for(var i2=1;i2<trail.length;i2++)mx.lineTo(cx+trail[i2].x-pos.x,cy+trail[i2].y-pos.y);
+      mx.lineTo(cx,cy);mx.stroke();
+    }
+    // airplane
+    mx.save();mx.translate(cx,cy);mx.rotate(S.cur*RAD);
+    mx.fillStyle='#f2f5f7';
+    mx.beginPath();
+    mx.moveTo(0,-11);mx.lineTo(2.4,-3.5);mx.lineTo(11,2);mx.lineTo(11,4.6);mx.lineTo(2.4,2.6);
+    mx.lineTo(1.9,8);mx.lineTo(5,10.4);mx.lineTo(5,12);mx.lineTo(0,10.8);
+    mx.lineTo(-5,12);mx.lineTo(-5,10.4);mx.lineTo(-1.9,8);mx.lineTo(-2.4,2.6);
+    mx.lineTo(-11,4.6);mx.lineTo(-11,2);mx.lineTo(-2.4,-3.5);
+    mx.closePath();mx.fill();
+    mx.restore();
+  }
+
+  var last=null;
+  function loop(ts){
+    if(last!==null){
+      var dt=Math.min((ts-last)/1000,.1);
+      if(tuned()&&S.src==='VOR1'){
+        var th=S.crs*RAD;
+        var xt=pos.x*Math.cos(th)+pos.y*Math.sin(th);
+        S.dev=Math.max(-2.5,Math.min(2.5,-xt/26));
+        if(S.ap&&S.navMode){
+          if(!S.captured){
+            turnTo(norm(S.crs-45*(xt>0?1:-1)),8,dt);
+            if(Math.abs(xt)<8){S.captured=true;say('VOR CAPTURED','ok')}
+          }else{
+            turnTo(norm(S.crs-Math.max(-25,Math.min(25,xt*0.6))),8,dt);
+            var hd=Math.abs(((S.crs-S.cur+540)%360)-180);
+            if(!S.done.track&&S.crs===CRSGOAL&&Math.abs(xt)<6&&hd<3)done('track');
+            var alg=pos.x*Math.sin(th)-pos.y*Math.cos(th);
+            if(!S.passed&&alg>0){S.passed=true;say('PXR STATION PASSAGE','ok')}
+          }
+        }
+        render();
+      }
+      mapStep(dt);
+    }
+    last=ts;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  init();
+})();
+</script>
+</body>
+</html>
